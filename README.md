@@ -158,6 +158,7 @@ Ada/
 ├── 404.html            # themed 404 for GitHub Pages
 ├── favicon.svg         # blue hexagon-A
 ├── css/styles.css      # deep Cardano blue & white responsive theme
+├── tests/smoke.test.mjs # offline KB, config, cache-key and 404-path guards
 └── js/
     ├── config.js       # ← EDIT ME: X, donation, provider presets
     ├── structure.js    # Ada's moving core: lattice, comets, emotions, reactions
@@ -166,6 +167,17 @@ Ada/
     ├── ada.js          # agent core: chat, providers, streaming, commands, voice
     └── vendor/qrcode.js# vendored QR generator (MIT, Kazuhiko Arase)
 ```
+
+## Tests
+
+```bash
+node --test tests/smoke.test.mjs   # 5 tests: offline KB answers, config integrity, versioned assets, /Ada/ 404 path, Escape-closes-settings
+```
+
+Asset URLs in `index.html` carry `?v=` cache keys — bump the key on every
+CSS/JS file you change in a release, so returning visitors never get a
+stale cached script. Note the 404 page must stay inside the `/Ada/`
+project path: this site is a GitHub *project* page, and `/` is not Ada.
 
 ## Privacy & security
 

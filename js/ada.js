@@ -1214,6 +1214,15 @@
       el.settingsToggle.setAttribute("aria-expanded", open ? "true" : "false");
     });
 
+    // Escape closes the settings panel (keyboard parity with the toggle)
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && el.settings.classList.contains("open")) {
+        el.settings.classList.remove("open");
+        el.settingsToggle.setAttribute("aria-expanded", "false");
+        el.settingsToggle.focus();
+      }
+    });
+
     el.voiceBtn.addEventListener("click", function () {
       state.voice = !state.voice;
       saveState();
