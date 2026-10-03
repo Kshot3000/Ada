@@ -171,7 +171,7 @@ Ada/
 ## Tests
 
 ```bash
-node --test tests/smoke.test.mjs   # 5 tests: offline KB answers, config integrity, versioned assets, /Ada/ 404 path, Escape-closes-settings
+node --test tests/smoke.test.mjs   # 8 tests: offline KB answers, config integrity, versioned assets, /Ada/ 404 path, Escape-closes-settings, CardanoScan /address/ link, epoch slot count, saved key/model restore for every provider
 ```
 
 Asset URLs in `index.html` carry `?v=` cache keys — bump the key on every

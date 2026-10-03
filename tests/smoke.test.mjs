@@ -65,3 +65,92 @@ test("Escape closes the settings panel and restores aria-expanded", () => {
   assert.match(js, /e\.key === "Escape" && el\.settings\.classList\.contains\("open"\)/);
   assert.match(js, /el\.settingsToggle\.setAttribute\("aria-expanded", "false"\)/);
 });
+
+test("config: CardanoScan explorer link uses the canonical /address/ path", () => {
+  const w = loadWithWindow(["js/config.js"]);
+  const cfg = w.ADA.CONFIG;
+  // Cardanoscan address pages live at /address/<addr> (singular) —
+  // /addresses/ was a dead path, so the Support panel's "View on
+  // CardanoScan" link and the `donate` reply both landed nowhere.
+  assert.equal(cfg.donation.explorer, "https://cardanoscan.io/address/" + cfg.donation.address);
+});
+
+test("epoch topic states 432,000 slots (21,600 is the block count)", () => {
+  const js = read("js/ada.js");
+  assert.doesNotMatch(js, /21,600 slots/);
+  assert.match(js, /432,000 slots of 1 second/);
+});
+
+/* Boot ada.js in a stub DOM with a preset localStorage and read back the
+   settings fields boot fills from restored state. Regression guard for
+   the persistence bug where state.keys/models were pre-seeded with only
+   google/groq/openrouter and loadState() dropped every other provider's
+   saved key + model on reload (the visitor kept their provider choice
+   but silently lost the key, and Ada then refused to answer). */
+function bootWithStorage(stored) {
+  function makeEl(tag) {
+    return {
+      tagName: (tag || "div").toUpperCase(),
+      value: "", textContent: "", innerHTML: "", className: "",
+      style: {}, dataset: {}, children: [], scrollTop: 0, scrollHeight: 0,
+      classList: {
+        _s: new Set(),
+        add(c) { this._s.add(c); }, remove(c) { this._s.delete(c); },
+        toggle(c, f) { if (f === undefined) f = !this._s.has(c); if (f) this._s.add(c); else this._s.delete(c); return f; },
+        contains(c) { return this._s.has(c); },
+      },
+      setAttribute() {}, getAttribute() { return null; },
+      addEventListener() {}, removeEventListener() {},
+      appendChild(c) { this.children.push(c); return c; },
+      querySelector() { return makeEl("div"); },
+      focus() {}, remove() {}, select() {},
+    };
+  }
+  const bySelector = new Map(), byId = new Map();
+  let domReady = null;
+  const sandbox = {
+    console, setTimeout, clearTimeout, AbortController,
+    setInterval: () => 0, clearInterval: () => {},
+    fetch: () => Promise.reject(new Error("offline in test")),
+    navigator: { onLine: true },
+    location: { origin: "https://kshot3000.github.io" },
+    localStorage: {
+      _v: JSON.stringify(stored),
+      getItem() { return this._v; },
+      setItem(k, v) { this._v = v; },
+      removeItem() { this._v = null; },
+    },
+    document: {
+      readyState: "loading",
+      querySelector(sel) { if (!bySelector.has(sel)) bySelector.set(sel, makeEl("div")); return bySelector.get(sel); },
+      querySelectorAll() { return []; },
+      getElementById(id) { if (!byId.has(id)) byId.set(id, makeEl("div")); return byId.get(id); },
+      createElement(tag) { return makeEl(tag); },
+      createDocumentFragment() { return makeEl("fragment"); },
+      addEventListener(ev, fn) { if (ev === "DOMContentLoaded") domReady = fn; },
+      head: makeEl("head"), body: makeEl("body"),
+    },
+    addEventListener() {},
+  };
+  sandbox.window = sandbox;
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(read("js/config.js"), ctx, { filename: "config.js" });
+  vm.runInContext(read("js/ada.js"), ctx, { filename: "ada.js" });
+  assert.ok(domReady, "boot handler registered");
+  domReady();
+  return bySelector;
+}
+
+test("saved key + model restore on reload for EVERY key provider, not just google/groq/openrouter", async () => {
+  const els = bootWithStorage({
+    provider: "cerebras",
+    keys: { cerebras: "test-cerebras-key", google: "test-google-key" },
+    models: { cerebras: "test-cerebras-model" },
+    messages: [],
+  });
+  assert.equal(els.get("#provider-select").value, "cerebras");
+  assert.equal(els.get("#key-input").value, "test-cerebras-key");
+  assert.equal(els.get("#model-input").value, "test-cerebras-model");
+  assert.match(els.get("#console-sub").textContent, /key ✓/);
+  await new Promise((r) => setTimeout(r, 10)); // let the stubbed price fetch settle
+});

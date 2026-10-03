@@ -31,10 +31,15 @@
     elevenVoiceId: "21m00Tcm4TlvDq8ikWAM", // Rachel — stable ElevenLabs premade (female)
     elevenModel: "eleven_flash_v2_5",     // free-tier model (editable)
     narakeetVoice: "amy",                  // English female voice slug (editable)
-    keys: { google: "", groq: "", openrouter: "" },
-    models: { google: "", groq: "", openrouter: "" },
+    keys: {},   // one slot per provider in CFG.providers — filled in below
+    models: {}, // (a hard-coded shortlist here once silently dropped the
+                //  saved key/model of every other provider on reload)
     messages: [], // online context: {role:"user"|"assistant", content}
   };
+  Object.keys(CFG.providers).forEach(function (p) {
+    state.keys[p] = "";
+    state.models[p] = "";
+  });
 
   function loadState() {
     try {
@@ -52,8 +57,8 @@
       if (typeof j.elevenVoiceId === "string" && j.elevenVoiceId) state.elevenVoiceId = j.elevenVoiceId;
       if (typeof j.elevenModel === "string" && j.elevenModel) state.elevenModel = j.elevenModel;
       if (typeof j.narakeetVoice === "string" && j.narakeetVoice) state.narakeetVoice = j.narakeetVoice;
-      if (j.keys) for (var k in j.keys) if (state.keys[k] != null) state.keys[k] = String(j.keys[k]);
-      if (j.models) for (var m in j.models) if (state.models[m] != null) state.models[m] = String(j.models[m]);
+      if (j.keys) for (var k in j.keys) if (CFG.providers[k]) state.keys[k] = String(j.keys[k]);
+      if (j.models) for (var m in j.models) if (CFG.providers[m]) state.models[m] = String(j.models[m]);
     } catch (e) { /* private mode — carry on */ }
   }
   function saveState() {
@@ -642,7 +647,7 @@
     {
       re: /\bepoch\b/i,
       text:
-        "An **epoch** is Cardano's unit of time — 21,600 slots of 1 second, so one epoch lasts roughly **5 days**. " +
+        "An **epoch** is Cardano's unit of time — 432,000 slots of 1 second, so one epoch lasts roughly **5 days** (about 21,600 blocks). " +
         "Each epoch has a leader schedule: which SPOs produce blocks, which validator set is active, and rewards get settled at the end of it.",
     },
     {
